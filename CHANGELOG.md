@@ -1,3 +1,10 @@
+# Hepi Batch 2.0.0
+
+- Added separate mixed-template workspace without changing the single-template workflow.
+- Exact group routing, explicit fallback, per-template mapping, email overrides and attachments, shared files, config-only local presets.
+- Whole-project unique names retained across verified saved parts; per-row preview and fail-closed validation.
+- Local mixed PDF/DOCX worker, existing PWA and rescue checkpoint workflow.
+
 # Hepi Batch 1.0.0
 
 - Local XLSX/CSV intake, explicit row IDs, selected records and source-safe input validation.

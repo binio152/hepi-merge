@@ -8,8 +8,10 @@ import type {PdfTemplate} from './pdf';
 import type {DocxField,DocxTemplate} from './docx';
 import type {FieldBinding,DataRow} from './contracts';
 import {activeAttachmentRules} from './mail/AttachmentEditor';
+import type {MultiConfig} from './multi-job';
+import {runMultiJobInWorker} from './multi-job-client';
 
-export type LightConfig={
+export type LightConfig={kind:'multi';multi:MultiConfig;folders:Record<string,string>}|{
  kind:'pdf'|'docx';template?:PdfTemplate;
  docx?:{sourceBytes:Uint8Array;template:DocxTemplate;fields:DocxField[]};
  bindings:FieldBinding[];filenameColumn?:string;email?:PdfEmailOptions;
@@ -20,6 +22,7 @@ const stateLabel=(s:string)=>({ready:'Sẵn sàng',running:'Đang xử lý',paus
 function downloadBlob(blob:Blob,filename:string){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();return u}
 async function processStage(snapshot:LightSnapshot<LightConfig>,rows:DataRow[],signal?:AbortSignal){
  const c=snapshot.config;
+ if(c.kind==='multi')return runMultiJobInWorker({data:snapshot.data,config:c.multi,stageRows:rows,allocatedFolders:c.folders,signal,maxOutputBytes:LIGHT_MAX_PART_BYTES});
  // A selected-group attachment is bound to immutable row IDs; stage receives only its own IDs.
  const email=c.email?{...c.email,attachmentRules:activeAttachmentRules(c.email.attachmentRules||[],rows)}:undefined;
  const shared={data:{...snapshot.data,rows},bindings:c.bindings,filenameColumn:c.filenameColumn,email,signal,maxOutputBytes:LIGHT_MAX_PART_BYTES};

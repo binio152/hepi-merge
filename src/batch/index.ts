@@ -35,6 +35,8 @@ export type BatchOptions = {
   rows: readonly DataRow[];
   generate: (row: DataRow, filename: string, signal?: AbortSignal) => Promise<GenerateResult>;
   filenameColumn?: string;
+  /** Optional global folder roster, also used by staged V2. */
+  allocatedFolders?: ReadonlyMap<string,string>;
   signal?: AbortSignal;
   onProgress?: (progress: BatchProgress) => void;
   maxOutputBytes?: number;
@@ -354,7 +356,9 @@ export async function runBatch(options: BatchOptions): Promise<BatchReport> {
   const { rows, generate, filenameColumn, signal, onProgress, maxOutputBytes = MAX_OUTPUT_BYTES } = options;
   if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes < 1) throw new Error("Giới hạn bộ nhớ đầu ra không hợp lệ.");
   let retainedBytes = 0;
-  const folders = allocateBatchFolders(rows, filenameColumn);
+  const folders = options.allocatedFolders ?? allocateBatchFolders(rows, filenameColumn);
+  const seenFolderKeys=new Set<string>(['report.csv','report.json']);
+  for(const row of rows){const name=folders.get(row.id);if(!name||safeFilename(name)!==name||seenFolderKeys.has(keyOf(name)))throw new Error('Danh sách tên thư mục đã chọn không hợp lệ.');seenFolderKeys.add(keyOf(name));}
   const report: BatchReport = { results: [], total: rows.length, completed: 0, succeeded: 0, failed: 0, cancelled: 0, aborted: false };
   const progress = (rowId?: string) => onProgress?.({ total: report.total, completed: report.completed, succeeded: report.succeeded, failed: report.failed, cancelled: report.cancelled, rowId });
   progress();

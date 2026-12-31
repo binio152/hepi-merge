@@ -15,6 +15,14 @@ npm run build
 
 Application workflow: import a local XLSX/CSV, select rows; import a static PDF (or create a blank A4 template) and add numbered fields, or import DOCX and mark an exact text range / placeholder; link every field explicitly to a column; configure per-record output / optional EML; preview and validate; generate and export ZIP + manifest CSV/JSON, individual files, or successful PDFs combined for print. Common documents apply to all selected rows; group attachments apply to exact selected row IDs. Use EML-only to avoid a second standalone file. Save templates explicitly to local browser storage. Light mode stores a verified, immutable job snapshot and individual output ZIP parts in IndexedDB; resume or download each part separately.
 
+
+## V2 — nhiều mẫu trong một danh sách
+
+Keep the original one-template flow or import/select records and open **Nhiều mẫu**. Add up to eight PDF/DOCX templates; choose a routing column, assign exact case-sensitive values (trim leading/trailing spaces), and optionally one explicit fallback. Each row gets exactly one generated document, one optional unsent EML, and its own folder. Unmatched rows, ambiguous rules and missing bindings block preflight. Multiple documents for a single row are not part of V2. Duplicate recipient addresses are warnings for human review, not rejections. Filename collisions are numbered globally, even across saved ZIP parts.
+
+Each template has its own field mapping, optional subject/body override and static group attachments; common attachments apply to all rows. Preview the resolved row before export. Save a named rule set to local IndexedDB only after explicitly confirming; it stores the templates, mappings and static attachment bytes, **not the current Excel records or row IDs**. The separate opt-in light job stores a fingerprinted snapshot with records and global folder roster. Delete unneeded presets/jobs manually. The browser Worker for mixed generation transfers verified output bytes to the existing UI; preflight and output caps remain in place. No uploading, SMTP, account integration or auto-send.
+
+
 DOCX preview is paragraph-level, not a pixel-perfect Word renderer. Targeted replacements preserve unselected runs and package parts; complex tracked/embedded/active content is refused or read-only. DOCX-to-PDF conversion is out of scope; verify Word layout using a generated sample.
 
 Supported PDF sources are static PDFs with normal page geometry. Active objects, encrypted, signed, interactive or unsafe/cropped sources are refused rather than flattened implicitly. The original input is never edited. This is not a redaction, digital signature, or universal conversion tool. Text is embedded with the bundled Noto Sans font; overflow and unsupported glyphs are errors.

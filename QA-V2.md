@@ -1,0 +1,18 @@
+# Hepi Batch V2 QA
+
+Release candidate based on V1.0 private Site source commit `7b5b502d127c3f67c378194461400de505d584cf`.
+
+## Verification
+
+- Recovered V1 source, locked install, baseline 97/97 existing tests passed before modifications.
+- 102/102 automated tests passed after logic changes. Five new tests exercise exact group matching, ambiguous/missing rules, explicit fallback, real mixed PDF/DOCX outputs, exact MIME recipients/body/group attachments, duplicate names, repeated-recipient warning, failure before generation, immutable staged snapshots and local config presets. Verified global names across 2+1 saved parts; initial test exposed stage roster reset, fixed via immutable folder roster saved with opt-in light job.
+- One final integrated synthetic 50-row acceptance: 25 PDF, 25 DOCX, 50 unsent EML, 75 extra attachment occurrences and 102 ZIP entries. All 50 generated document hashes and Message-IDs unique; all text/MIME recipients/subjects/attachment bytes independently checked. Generation 2.540 s, total verification 3.270 s on cloud environment. No additional 50-row runs.
+- Managed Chromium UI test using two synthetic records: pasted CSV, added two independently configured A4 PDF templates, exact group A/B, mapped fields, configured shared and B override mail, selected folder column with duplicate names. Per-person preview showed expected B name and recipient with folder Same (2). Preflight 0 errors, duplicate-name warning. Local Worker generated 2/2 and exported ZIP. Independently reopened downloaded ZIP via Python standard zipfile/email, both draft messages had X-Unsent=1, expected recipients and subjects, exact embedded PDF matched standalone PDF byte-for-byte. 
+- Same small two-record project in opt-in light mode, one record per part. Reloaded UI, opened saved job, downloaded both verified parts. Independent extraction confirmed stable global folder names Same and Same (2) and exact MIME recipient/subject/attachment contents. Desktop 1363 px viewport had no horizontal overflow. Browser logs showed browser-extension metadata errors only; no observed application runtime error. Synthetic records only; no email sent.
+- TypeScript and Vite/PWA build verified. New mixed worker is local; Vite existing large chunk warnings remain (PDF editing/renderer assets).
+- Final targeted managed browser test loaded synthetic DOCX and one A4 PDF into two groups, created both document types + two EML in the mixed Worker (2/2). Python ZIP/MIME/XML readback verified DOCX text WORD Tran Binh and exact embedded document bytes for each recipient. Individual DOCX/EML buttons visible; changing email subject afterward kept previous ZIP available with explicit stale-result banner, disabled new generation until recheck and hid stale per-row artifacts. No new 50-row run.
+
+## Limits
+
+One template/document per row and an optional unsent EML; one dataset can span up to eight templates. No multiple generated documents in one row. Group matching is exact (trim+NFC, case-sensitive). Saved rule sets store templates and static group/common attachment bytes locally without row roster, so loading them requires explicit review with current data. Light job stores immutable roster only after user opts in.
+Mobile layout uses existing responsive CSS but V2 actual Android hardware and narrow viewport browser verification not completed here. Outlook Drafts import/Word rendering still not verified in real Microsoft apps. Actual DOCX generation verified independently using Node and OOXML parser and the final mixed browser Worker trial. No server, Vercel, GitHub or deployment performed by this agent.
