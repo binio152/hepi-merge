@@ -268,3 +268,7 @@ progress{height:10px;accent-color:var(--accent)}
  .profile-meta,.profile-field{grid-template-columns:minmax(86px,.4fr) minmax(0,1fr);gap:6px}
  .profile-source summary{min-height:44px}
 }
+
+.saved-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.45fr);gap:10px;margin:9px 0}
+.saved-row{gap:10px;align-items:center}.saved-row>div:first-child{min-width:0;overflow-wrap:anywhere}.saved-row .row{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.saved-row{display:grid;grid-template-columns:minmax(0,1fr)}.saved-row .row{justify-content:flex-start}.saved-row .btn{min-height:44px}}
