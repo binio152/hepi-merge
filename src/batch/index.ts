@@ -4,7 +4,10 @@ import type { Attachment, BatchRowResult, DataRow, DataSet, FieldBinding } from 
 import { validateXlsxContainer, XlsxContainerError } from './xlsx-guard';
 export { validateXlsxContainer, XlsxContainerError } from './xlsx-guard';
 
-export type ParseOptions = { sheetName?: string; headerRow?: number };
+export type ParseOptions = { sheetName?: string; headerRow?: number; range?: string; columns?: readonly string[] };
+export type DataScope={sheetName:string;range:string;headerRow:number;columns:readonly string[]};
+export type SourceColumn={letter:string;name:string;index:number;empty:boolean;duplicate:boolean};
+export type WorkbookSource={sheets:readonly {name:string;range:string}[];describe:(o?:ParseOptions)=>{scope:DataScope;columns:SourceColumn[];rowCount:number};parse:(o?:ParseOptions)=>DataSet;defaultScope:(sheetName?:string)=>DataScope};
 export type BatchIssue = {
   severity: 'error' | 'warning';
   code: string;
@@ -97,8 +100,8 @@ function nextUnique(value: string, used: Set<string>) {
   return candidate;
 }
 
-/** Interpret the sheet's headerRow as an absolute, one-based worksheet row. */
-export function parseData(bytes: Uint8Array | ArrayBuffer, sourceName = 'Dữ liệu', options: ParseOptions = {}): DataSet {
+/** Read once in memory; no source files or workbook are persisted. */
+export function openDataSource(bytes: Uint8Array | ArrayBuffer, sourceName = 'Dữ liệu'):WorkbookSource {
   const inputBytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   // A mislabeled/truncated OOXML workbook must not fall back to the CSV reader.
   if (/\.xlsx$/i.test(sourceName) && !(inputBytes[0] === 0x50 && inputBytes[1] === 0x4b)) {
@@ -107,43 +110,52 @@ export function parseData(bytes: Uint8Array | ArrayBuffer, sourceName = 'Dữ li
   if (/\.csv$/i.test(sourceName) && inputBytes[0] === 0x50 && inputBytes[1] === 0x4b) {
     throw new Error('Tệp .csv không đúng định dạng văn bản.');
   }
-  const wb = openWorkbook(bytes, sourceName);
-  const sheetName = options.sheetName ?? wb.SheetNames[0];
-  if (!sheetName || !wb.SheetNames.includes(sheetName)) throw new Error('Không tìm thấy sheet đã chọn.');
-  const ws = wb.Sheets[sheetName];
-  if (!ws?.['!ref']) throw new Error('Sheet không có dữ liệu.');
-  let range: XLSX.Range;
-  try { range = XLSX.utils.decode_range(ws['!ref']); }
-  catch { throw new Error('Phạm vi dữ liệu của sheet không hợp lệ.'); }
-  const headerRow = options.headerRow ?? range.s.r + 1;
-  if (!Number.isInteger(headerRow) || headerRow < 1 || headerRow - 1 < range.s.r || headerRow - 1 > range.e.r) {
-    throw new Error('Hàng tiêu đề không nằm trong phạm vi dữ liệu.');
+  const wb=openWorkbook(bytes,sourceName);
+  const sheets=wb.SheetNames.map(name=>({name,range:wb.Sheets[name]?.['!ref']||''}));
+  function defaultScope(sheetName=sheets.find(item=>!!item.range)?.name||sheets[0]?.name):DataScope {
+    const sheet=sheets.find(item=>item.name===sheetName);
+    if(!sheet)throw Error('Không tìm thấy sheet đã chọn.');
+    const row=sheet.range?XLSX.utils.decode_range(sheet.range).s.r+1:1;
+    return {sheetName:sheet.name,range:sheet.range,headerRow:row,columns:[]};
   }
-  const columnCount = range.e.c - range.s.c + 1;
-  const rowCount = range.e.r - headerRow + 2;
-  if (columnCount > MAX_COLUMNS || rowCount > MAX_ROWS || columnCount * rowCount > MAX_CELLS) {
-    throw new Error('Sheet quá lớn: tối đa 20.000 hàng, 512 cột và 1.000.000 ô.');
+  function describe(options:ParseOptions={}){
+    const sheetName=options.sheetName??wb.SheetNames[0],ws=wb.Sheets[sheetName];
+    if(!wb.SheetNames.includes(sheetName))throw Error('Không tìm thấy sheet đã chọn.');
+    if(!ws?.['!ref'])throw Error('Sheet không có dữ liệu.');
+    const usedRange=XLSX.utils.decode_range(ws['!ref']);
+    const text=(options.range??ws['!ref']).trim().toUpperCase();
+    if(!/^[A-Z]{1,3}[1-9][0-9]{0,6}:[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(text)&&!(/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(text)))throw Error('Nhập phạm vi Excel hợp lệ, ví dụ A2:H40.');
+    const range=XLSX.utils.decode_range(text);
+    if(range.s.r>range.e.r||range.s.c>range.e.c||range.s.r<usedRange.s.r||range.s.c<usedRange.s.c||range.e.r>usedRange.e.r||range.e.c>usedRange.e.c)throw Error('Phạm vi nằm ngoài vùng dữ liệu '+ws['!ref']+' hoặc bị đảo.');
+    const headerRow=options.headerRow??range.s.r+1;
+    if(!Number.isInteger(headerRow)||headerRow-1<range.s.r||headerRow-1>range.e.r)throw Error('Hàng tiêu đề không nằm trong phạm vi dữ liệu.');
+    if(range.e.c-range.s.c+1>MAX_COLUMNS)throw Error('Vùng vượt 512 cột; hãy chọn phạm vi hẹp hơn.');
+    const used=new Set<string>(),columns:SourceColumn[]=[];
+    for(let c=range.s.c;c<=range.e.c;c++){
+     const letter=XLSX.utils.encode_col(c),raw=displayed(ws[XLSX.utils.encode_cell({r:headerRow-1,c})]).trim(),name=raw||'Cột '+letter,unique=nextUnique(name,used);
+     columns.push({letter,name:unique,index:c,empty:!raw,duplicate:unique!==name});
+    }
+    const requested=options.columns===undefined?columns.map(c=>c.letter):[...options.columns];
+    if(!requested.length||new Set(requested).size!==requested.length||requested.some(letter=>!columns.some(c=>c.letter===letter)))throw Error('Chọn ít nhất một cột hợp lệ trong phạm vi.');
+    const selected=columns.filter(c=>requested.includes(c.letter));
+    return {scope:{sheetName,range:XLSX.utils.encode_range(range),headerRow,columns:selected.map(c=>c.letter)},columns,rowCount:range.e.r-headerRow+1,range,ws,selected};
   }
+  return {sheets,defaultScope,describe,parse(options={}){
+    const {scope,range,ws,selected}=describe(options),headerRow=scope.headerRow,sheetName=scope.sheetName;
+    const columnCount=selected.length,rowCount=range.e.r-headerRow+2;
+    if(columnCount>MAX_COLUMNS||rowCount>MAX_ROWS||columnCount*rowCount>MAX_CELLS)throw Error('Vùng quá lớn: tối đa 20.000 hàng, 512 cột và 1.000.000 ô. Hãy thu hẹp hoặc bỏ cột không cần.');
   const warnings: string[] = [];
-  let duplicateHeaders = 0, emptyHeaders = 0, formulaErrors = 0, formulaCells = 0, links = 0, blankRows = 0, numericRisk = 0;
-  const used = new Set<string>();
-  const columns: string[] = [];
-  for (let c = range.s.c; c <= range.e.c; c++) {
-    const raw = displayed(ws[XLSX.utils.encode_cell({ r: headerRow - 1, c })]).trim();
-    const name = raw || `Cột ${XLSX.utils.encode_col(c)}`;
-    if (!raw) emptyHeaders++;
-    const unique = nextUnique(name, used);
-    if (unique !== name) duplicateHeaders++;
-    columns.push(unique);
-  }
+  const duplicateHeaders=selected.filter(c=>c.duplicate).length,emptyHeaders=selected.filter(c=>c.empty).length;
+  let formulaErrors=0,formulaCells=0,links=0,blankRows=0,numericRisk=0;
+  const columns=selected.map(c=>c.name);
   const rows: DataRow[] = [];
   // Row IDs refer to source sheet and worksheet row, never to display/sort/filter index.
   const sheetId = wb.SheetNames.indexOf(sheetName) + 1;
   for (let r = headerRow; r <= range.e.r; r++) {
     const values: Record<string, string> = Object.create(null);
     let any = false;
-    for (let c = range.s.c; c <= range.e.c; c++) {
-      const cell = ws[XLSX.utils.encode_cell({ r, c })];
+    for (const column of selected) {
+      const cell = ws[XLSX.utils.encode_cell({ r, c:column.index })];
       const value = displayed(cell);
       if (cell?.f) formulaCells++;
       if (cell?.l) links++;
@@ -151,21 +163,26 @@ export function parseData(bytes: Uint8Array | ArrayBuffer, sourceName = 'Dữ li
       if (cell?.t === 'n' && typeof cell.v === 'number' && Number.isInteger(cell.v) && Math.abs(cell.v) >= 1e15) numericRisk++;
       const hasData = Boolean(value.trim() || cell?.f);
       if (hasData) any = true;
-      values[columns[c - range.s.c]] = cell?.t === 'e' ? '' : value;
+      values[column.name] = cell?.t === 'e' ? '' : value;
     }
     if (any) rows.push({ id: `S${sheetId}-R${r + 1}`, values });
     else blankRows++;
   }
   if (emptyHeaders) warnings.push(`${emptyHeaders} tiêu đề trống được đặt tên theo cột.`);
   if (duplicateHeaders) warnings.push(`${duplicateHeaders} tiêu đề trùng được đánh số riêng; kiểm tra lại liên kết trường.`);
-  if (blankRows) warnings.push(`${blankRows} hàng hoàn toàn trống không được đưa vào danh sách.`);
+  if (blankRows) warnings.push(`${blankRows} hàng hoàn toàn trống trong các cột đang đọc không được đưa vào danh sách.`);
   if (formulaCells) warnings.push(`${formulaCells} ô công thức chỉ được đọc kết quả đã lưu; không tính lại công thức.`);
   if (links) warnings.push(`${links} ô có liên kết; chỉ giữ nội dung hiển thị, không mở liên kết.`);
   if (formulaErrors) warnings.push(`${formulaErrors} ô lỗi hoặc công thức chưa có kết quả; cần kiểm tra dữ liệu nguồn.`);
   if (numericRisk) warnings.push(`${numericRisk} ô số nguyên từ 16 chữ số: Excel có thể đã làm mất độ chính xác. Dùng kiểu Text cho mã dài.`);
   if (!rows.length) warnings.push('Không có dòng dữ liệu sau hàng tiêu đề.');
-  const dataset = { columns, rows, sourceName, sheetName, warnings, headerRow };
-  return dataset;
+  return { columns, rows, sourceName, sheetName, warnings, headerRow,sourceRange:scope.range,sourceColumns:[...scope.columns] };
+  }};
+}
+
+/** Interpret the sheet headerRow as an absolute one-based worksheet row. */
+export function parseData(bytes: Uint8Array | ArrayBuffer, sourceName = 'Dữ liệu', options: ParseOptions = {}): DataSet {
+  return openDataSource(bytes,sourceName).parse(options);
 }
 
 export async function readDataFile(file: Blob & { name?: string }, options: ParseOptions = {}): Promise<DataSet> {

@@ -272,3 +272,9 @@ progress{height:10px;accent-color:var(--accent)}
 .saved-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.45fr);gap:10px;margin:9px 0}
 .saved-row{gap:10px;align-items:center}.saved-row>div:first-child{min-width:0;overflow-wrap:anywhere}.saved-row .row{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){.saved-row{display:grid;grid-template-columns:minmax(0,1fr)}.saved-row .row{justify-content:flex-start}.saved-row .btn{min-height:44px}}
+
+.import-scope-row{align-items:flex-end;flex-wrap:wrap}
+.import-scope-row>.field:first-child{flex:2;min-width:120px}
+.import-scope-row>.field:last-child{flex:1;min-width:95px}
+.import-columns{max-height:220px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px}
+.import-columns .row{min-width:0;align-items:flex-start;overflow-wrap:anywhere}

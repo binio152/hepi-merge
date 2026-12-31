@@ -1,3 +1,7 @@
+## V4.2 — chọn vùng Excel
+- Chọn sheet, phạm vi, hàng tiêu đề và cột bằng địa chỉ Excel; chỉ đọc dữ liệu đã chọn.
+- Mở workbook một lần trong RAM, xem trước 10 dòng và 8 cột mỗi trang; không lưu workbook vào cấu hình.
+
 ## V4.1 — kiểm tra và sửa tại chỗ
 - Sửa dữ liệu từng hồ sơ ở bước đối chiếu, chỉ trong đợt đang mở; giữ nguyên file gốc và bắt buộc kiểm tra lại.
 - Tùy chọn bắt buộc mỗi EML có một tệp bổ sung, ngoài tài liệu tạo mới; báo thiếu theo hồ sơ ở cả hai chế độ.
