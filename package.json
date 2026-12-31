@@ -1,6 +1,6 @@
 {
-  "name": "hepi-merge",
-  "version": "5.0.0",
+  "name": "hepi-batch",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {

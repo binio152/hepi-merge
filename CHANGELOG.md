@@ -1,0 +1,11 @@
+# Hepi Batch 1.0.0
+
+- Local XLSX/CSV intake, explicit row IDs, selected records and source-safe input validation.
+- Static PDF template designer with numbered regions, preview, Vietnamese font, position and overflow validation.
+- DOCX exact-region / placeholder editing without global ambiguous replacement, preserving unselected formatting; text preview, no automatic DOCX-to-PDF conversion.
+- Local saved template with field mapping and mail subject/body template.
+- EML preparation only: exact recipient, personalized subject/body, common and group files, independent MIME and attachment integrity checks. EML-only or paired document output. No sending.
+- ZIP and per-file export, structured CSV/JSON manifest, PDF merge for printing.
+- Light rescue mode: immutable local snapshot, parts of 1–10 rows, resumable after reload, each ZIP independently validated by SHA-256 and committed transactionally, per-part download.
+- Worker PDF generation, conservative memory guards, compact desktop/mobile workspace, offline PWA after successful static caching.
+- 96/96 focused automated tests; one 50-record acceptance pass; actual local Chromium PDF/DOCX/EML/group/light/offline small smoke tests. Actual Outlook import and Android device performance still require device checks.
