@@ -8,7 +8,7 @@ import PostalMime from 'postal-mime';
 import {PDFDocument} from '@pdfme/pdf-lib';
 import {readDocxTemplate} from '../src/docx';
 import {createPdfTemplate,addPdfField} from '../src/pdf/engine';
-import {routeRows,preflightMulti,runMultiJob,MultiValidationError,type MultiConfig,type MultiOptions} from '../src/multi-job';
+import {routeRows,preflightMulti,runMultiJob,runOwnedMultiWorkerJob,MultiValidationError,type MultiConfig,type MultiOptions} from '../src/multi-job';
 import {packageBatch,allocateBatchFolders} from '../src/batch';
 import {createLightJob,runNextPart,readLightPart,deleteLightJob,LIGHT_MAX_PART_BYTES} from '../src/light-job';
 import {writeMultiPreset,listMultiPresets,deleteMultiPreset} from '../src/multi-presets';
@@ -61,4 +61,13 @@ test('resumable 2+1 parts use exact globally allocated folder names, immutable g
 test('config-only preset retains template and rule, does not retain row roster, no silent overwrite',async()=>{
  const o=await fixture();await writeMultiPreset('mẫu',o.config);
  try{const [p]=await listMultiPresets();assert.equal(p.config.templates.length,2);assert.equal(p.config.templates[1].mail?.subject,'Nhóm B {Name}');assert.equal('rows' in p.config,false);await assert.rejects(writeMultiPreset('mẫu',o.config));await writeMultiPreset('mẫu',{...o.config,routeColumn:'Name'},true);assert.equal((await listMultiPresets())[0].config.routeColumn,'Name')}finally{await deleteMultiPreset('mẫu')}
+});
+
+test('V2.3 dedicated multi worker accepts cloned matching stage rows, rejects substituted row',async()=>{
+ const raw=await fixture(),o=structuredClone(raw);
+ const stageRows=structuredClone(o.data.rows.slice(0,2));
+ const report=await runOwnedMultiWorkerJob({...o,stageRows});assert.equal(report.succeeded,2);assert.equal(report.results.length,2);
+ assert.deepEqual(report.results.map(r=>r.id),stageRows.map(r=>r.id));
+ stageRows[0].values.Name='Wrong person';
+ await assert.rejects(runOwnedMultiWorkerJob({...o,stageRows}),/không khớp/);
 });

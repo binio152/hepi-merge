@@ -213,7 +213,12 @@ export async function preflightPdfJob(options: PdfJobOptions): Promise<Preflight
 
 export async function runPdfJob(request: PdfJobOptions): Promise<BatchReport> {
   abort(request.signal);
-  const options = snapshotJob(request);
+  return runOwnedPdfWorkerJob(snapshotJob(request));
+}
+
+/** Only for a dedicated worker receiving its own structured-cloned start message. */
+export async function runOwnedPdfWorkerJob(options: PdfJobOptions): Promise<BatchReport> {
+  abort(options.signal);
   const prepared = await preparePdfJob(options);
   if (!prepared.audit.valid) throw new PdfJobValidationError(prepared.audit.issues);
   abort(options.signal);

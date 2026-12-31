@@ -8,7 +8,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import type { DataSet, FieldBinding } from '../src/contracts';
 import { packageBatch, type BatchReport } from '../src/batch';
 import { addPdfField, createPdfTemplate, type PdfTemplate } from '../src/pdf/engine';
-import { jobOutputName, preflightPdfJob, runPdfJob, mergeSuccessfulPdfs, PdfJobValidationError, type PdfJobOptions } from '../src/job';
+import { jobOutputName, preflightPdfJob, runPdfJob, runOwnedPdfWorkerJob, mergeSuccessfulPdfs, PdfJobValidationError, type PdfJobOptions } from '../src/job';
 
 const fontBytes = new Uint8Array(readFileSync(new URL('../src/pdf/assets/NotoSans-Regular.ttf', import.meta.url)));
 const names = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu'];
@@ -226,4 +226,14 @@ test('attachments preflight uses exact suffixed generated name, stops stale rule
   options.email!.attachmentRules = [{ id: 'budget', scope: 'all', files: [staticFile] }];
   const budget = await preflightPdfJob({ ...options, maxOutputBytes: 10 });
   assert.ok(budget.issues.some(issue => issue.code === 'attachment_batch_budget'));
+});
+
+test('V2.3 dedicated PDF worker consumes its own cloned request with same output',async()=>{
+ const original=await fixtureJob();original.data.rows=original.data.rows.slice(0,2);
+ const owned=structuredClone(original);
+ const report=await runOwnedPdfWorkerJob(owned);
+ assert.equal(report.succeeded,2);
+ assert.match(extractText(report.results[0].documents[0].bytes),/Nguyễn Văn An/);
+ assert.equal(original.data.rows[0].values.Tên,'Nguyễn Văn An');
+ assert.ok(original.fontBytes!.byteLength);
 });

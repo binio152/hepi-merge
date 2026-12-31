@@ -1,4 +1,4 @@
-import { PdfJobValidationError, runPdfJob } from './job';
+import { PdfJobValidationError, runOwnedPdfWorkerJob } from './job';
 import type { PdfJobWorkerRequest, PdfJobWorkerResponse } from './job-worker-types';
 
 type Scope = {
@@ -18,7 +18,7 @@ scope.addEventListener('message', (event) => {
   if (message.kind !== 'start' || started) return;
   started = true;
   controller = new AbortController();
-  void runPdfJob({
+  void runOwnedPdfWorkerJob({
     ...message.options,
     signal: controller.signal,
     onProgress: progress => scope.postMessage({ kind: 'progress', progress }),

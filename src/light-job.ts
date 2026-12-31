@@ -47,6 +47,7 @@ export type LightJobInfo = {
   stageSize: number;
   state: LightJobState;
   message?: string;
+  failureCode?: string;
   parts: LightPartInfo[];
 };
 export type LightRunner<C = unknown> = (
@@ -69,6 +70,13 @@ const busy = ():never=>fail('busy','Đợt xử lý đang chạy ở một cửa
 function explanation(error: unknown):string {
   if(error instanceof DOMException && error.name==='QuotaExceededError') return 'Bộ nhớ lưu trữ trên thiết bị không đủ. Tải các phần đã tạo, xóa dữ liệu không cần thiết hoặc giảm số hồ sơ mỗi phần.';
   return (error instanceof Error ? error.message || error.name : String(error)).slice(0,500);
+}
+function failureCode(error:unknown):string{
+  if(error instanceof LightJobError)return error.code;
+  if(error instanceof DOMException&&error.name==='QuotaExceededError')return 'storage-quota';
+  // Public validation errors from PDF, DOCX and multi worker carry structured issue codes.
+  if(error instanceof Error&&'issues' in error&&Array.isArray(error.issues)&&error.issues.some(i=>i?.severity==='error'&&['attachment_batch_budget','attachment_budget'].includes(i.code)))return 'part-budget';
+  return 'processing';
 }
 function abortIfNeeded(signal?:AbortSignal):void {
   if(signal?.aborted) throw new DOMException('Đã dừng xử lý.','AbortError');
@@ -226,8 +234,8 @@ function assertJob(x:unknown):StoredJob{
   return job;
 }
 function publicJob(stored:StoredJob):LightJobInfo{
-  const {id,snapshotId,label,createdAt,updatedAt,total,cursor,succeeded,failed,stageSize,state,message,parts,lease}=assertJob(stored);
-  const rest:LightJobInfo={id,snapshotId,label,createdAt,updatedAt,total,cursor,succeeded,failed,stageSize,state,message,parts};
+  const {id,snapshotId,label,createdAt,updatedAt,total,cursor,succeeded,failed,stageSize,state,message,failureCode,parts,lease}=assertJob(stored);
+  const rest:LightJobInfo={id,snapshotId,label,createdAt,updatedAt,total,cursor,succeeded,failed,stageSize,state,message,failureCode,parts};
   // A lease can outlive a crashed tab. The next attempt safely claims a stale stage.
   if(rest.state==='running'&&(!lease||lease.expiresAt<=Date.now()))return {...rest,state:'paused',message:'Đợt trước đã dừng. Có thể tiếp tục phần chưa hoàn tất.'};
   return rest;
@@ -309,7 +317,7 @@ async function claim(db:IDBDatabase,jobId:string,mode:Lease['mode']):Promise<{jo
       if(orphan.verified)fail('corrupt-part','Phần đã xác minh không khớp con trỏ. Dừng để bảo vệ kết quả.');
       await req(parts.delete([job.id,nextIndex]));
     }
-    const owner=token(),next:StoredJob={...job,state:'running',message:undefined,updatedAt:Date.now(),lease:{token:owner,expiresAt:Date.now()+LEASE_MS,mode}};
+    const owner=token(),next:StoredJob={...job,state:'running',message:undefined,failureCode:undefined,updatedAt:Date.now(),lease:{token:owner,expiresAt:Date.now()+LEASE_MS,mode}};
     await req(jobs.put(next));return {job:next,owner};
   });
 }
@@ -403,6 +411,7 @@ async function finishError(db:IDBDatabase,job:StoredJob,owner:string,error:unkno
     if(part&&!part.verified&&part.token===owner)await req(t.objectStore('parts').delete([job.id,index]));
     const paused=signal?.aborted||(error instanceof DOMException&&error.name==='AbortError');
     const next:StoredJob={...current,state:paused?'paused':'error',lease:undefined,updatedAt:Date.now(),
+      failureCode:paused?undefined:failureCode(error),
       message:paused?'Đã dừng. Các phần đã xác minh được giữ nguyên; phần chưa xong sẽ tạo lại.':explanation(error)};
     await req(t.objectStore('jobs').put(next));return next;
   });
@@ -425,12 +434,13 @@ export async function runNextPart<C>(jobId:string,runner:LightRunner<C>,signal?:
       let stored:LightSnapshot<C>|undefined=await verifySnapshot<C>(db,job);
       abortIfNeeded(signal);
       const start=job.cursor,end=Math.min(job.total,start+job.stageSize),rows=stored.data.rows.slice(start,end);
-      const partSnapshot:LightSnapshot<C>={...stored,data:{...stored.data,rows}};
+      let partSnapshot:LightSnapshot<C>|undefined={...stored,data:{...stored.data,rows}};
       stored=undefined;
       // The full snapshot remains in storage, while only the current stage enters the runner.
       // Capture expected row IDs separately so a faulty runner cannot mutate the audit reference.
       const expected=rows.map(r=>({id:r.id,values:{}} satisfies DataRow));
       let report:BatchReport|undefined=await runner(partSnapshot,rows,signal);
+      partSnapshot=undefined;
       abortIfNeeded(signal);
       validateReport(report,expected);
       const counts={total:report.total,succeeded:report.succeeded,failed:report.failed,cancelled:report.cancelled};
@@ -480,7 +490,7 @@ export async function setLightStageSize(jobId:string,stageSize:number):Promise<L
     const job=assertJob(await req(t.objectStore('jobs').get(jobId)));
     if(liveLease(job,mode))return busy();
     if(job.state==='complete')return publicJob(job);
-    const next:StoredJob={...job,stageSize,lease:undefined,state:'ready',message:undefined,updatedAt:Date.now()};
+    const next:StoredJob={...job,stageSize,lease:undefined,state:'ready',message:undefined,failureCode:undefined,updatedAt:Date.now()};
     await req(t.objectStore('jobs').put(next));return publicJob(next);
   })));
 }

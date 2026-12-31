@@ -107,7 +107,13 @@ function snapshot(o:MultiOptions):MultiOptions{
 export async function preflightMulti(o:MultiOptions){return (await prepare(snapshot(o))).audit}
 export class MultiValidationError extends Error{constructor(readonly issues:BatchIssue[]){super(issues.filter(i=>i.severity==='error').slice(0,3).map(i=>(i.rowId?i.rowId+': ':'')+i.message).join(' | ')||'Kiểm tra chưa đạt.');this.name='MultiValidationError'}}
 export async function runMultiJob(request:MultiOptions){
- const o=snapshot(request),p=await prepare(o);if(!p.audit.valid)throw new MultiValidationError(p.audit.issues);
+ return runOwnedMultiWorkerJob(snapshot(request));
+}
+/** Dedicated worker already owns the cloned request. Keep all normal roster checks in prepare. */
+export async function runOwnedMultiWorkerJob(o:MultiOptions){
+ const byId=new Map(o.data.rows.map(r=>[r.id,r]));
+ if(o.stageRows){if(o.stageRows.some(r=>!byId.has(r.id)||JSON.stringify(byId.get(r.id)!.values)!==JSON.stringify(r.values)))throw Error('Dữ liệu phần không khớp dự án.');o={...o,stageRows:o.stageRows.map(r=>byId.get(r.id)!)}}
+ const p=await prepare(o);if(!p.audit.valid)throw new MultiValidationError(p.audit.issues);
  const docx=new Map<string,Awaited<ReturnType<typeof createDocxGenerator>>>();
  return runBatch({rows:p.rows,allocatedFolders:p.folders,maxOutputBytes:o.maxOutputBytes,signal:o.signal,onProgress:o.onProgress,
   generate:async(row,folder,signal)=>{abort(signal);await new Promise(r=>setTimeout(r,0));const t=p.routes.get(row.id)!;const values=mapFields(row,t.bindings);let bytes:Uint8Array;
