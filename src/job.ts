@@ -15,6 +15,7 @@ import {
 } from './batch';
 import { buildEml, normalizeEmailAddress, validateEmlFilename } from './mail';
 import { prepareAttachmentRules, type AttachmentPlan, type AttachmentRule } from './mail/attachment-rules';
+import {missingExtraAttachments} from './preflight-fixes';
 import { generatePdf, getPdfFields, validatePdfTemplate, type PdfTemplate } from './pdf/engine';
 
 export type PdfEmailOptions = {
@@ -23,6 +24,7 @@ export type PdfEmailOptions = {
   subjectTemplate: string;
   bodyTemplate: string;
   attachmentRules?: readonly AttachmentRule[];
+  requireExtraAttachment?: boolean;
   /** Both outputs by default; EML-only embeds the generated document but omits its standalone file. */
   documentsOutput?: 'with-eml' | 'eml-only';
 };
@@ -101,6 +103,7 @@ export function prepareJobAttachmentPlan(options: JobAttachmentOptions, extensio
   const warn = (message: string, rowId?: string) =>
     issues.push({ severity: 'warning', code: 'attachment_estimate', message, ...(rowId ? { rowId } : {}) });
   const { email } = options;
+  issues.push(...missingExtraAttachments(options.data.rows,email.attachmentRules??[],!!email.requireExtraAttachment));
   if (email.documentsOutput !== undefined && email.documentsOutput !== 'with-eml' && email.documentsOutput !== 'eml-only') {
     error('invalid_output_mode', 'Chế độ xuất email không hợp lệ.');
     return { issues };

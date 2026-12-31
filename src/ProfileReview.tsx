@@ -2,13 +2,16 @@ import {useState} from 'react';
 import {FileText,Mail,Paperclip,ShieldCheck} from 'lucide-react';
 import type {DataRow,FieldBinding} from './contracts';
 import {profileOutput,reviewFieldValues,type ReviewField,type ReviewIssue} from './review-model';
+import {CorrectionEditor} from './CorrectionEditor';
+import {preferredCorrectionColumn} from './preflight-fixes';
 
 type Props={
  row:DataRow;sourceName:string;sheetName:string;templateName?:string;kind?:'pdf'|'docx';fields?:readonly ReviewField[];bindings?:readonly FieldBinding[];
  output?:ReturnType<typeof profileOutput>;issues:readonly ReviewIssue[];checked:boolean;group?:{column:string;value:string;fallback:boolean};stageHint?:string;
+ columns?:readonly string[];recipientColumn?:string;disabled?:boolean;onCorrect?:(column:string,value:string)=>void;onAttachments?:()=>void;
 };
 const labels={ambiguous:'Liên kết trùng',unbound:'Chưa liên kết',missing:'Thiếu cột','required-empty':'Bắt buộc · trống',empty:'Trống (tùy chọn)',value:''};
-export function ProfileReview({row,sourceName,sheetName,templateName,kind,fields=[],bindings=[],output,issues,checked,group,stageHint}:Props){
+export function ProfileReview({row,sourceName,sheetName,templateName,kind,fields=[],bindings=[],output,issues,checked,group,stageHint,columns,recipientColumn,disabled,onCorrect,onAttachments}:Props){
  const [sourceOpen,setSourceOpen]=useState(false);
  const errors=issues.filter(i=>i.severity==='error').length,warnings=issues.length-errors;
  const sourceRow=/^S\d+-R(\d+)$/.exec(row.id)?.[1];
@@ -16,6 +19,8 @@ export function ProfileReview({row,sourceName,sheetName,templateName,kind,fields
  return <section id="profile-review" tabIndex={-1} className="profile-review stack-sm" aria-label="Đối chiếu hồ sơ đang chọn">
   <div className="profile-identity"><div><strong>{row.id}{sourceRow?' · Dòng '+sourceRow:''}</strong><small>{sourceName} · {sheetName}</small></div><span className={'review-status '+(errors?'error':warnings?'warning':checked?'good':'muted')}>{errors?errors+' lỗi':warnings?warnings+' cảnh báo':checked?'Đã kiểm tra':'Chưa kiểm tra'}</span></div>
   {issues.slice(0,8).map((i,index)=><div className={'callout '+(i.severity==='error'?'error':'')} key={index}>{i.message}</div>)}{issues.length>8&&<p className="muted">Còn {issues.length-8} mục; xem danh sách lỗi và cảnh báo bên trên.</p>}
+  {onCorrect&&columns&&<CorrectionEditor key={row.id} row={row} columns={columns} preferred={preferredCorrectionColumn(issues,bindings,recipientColumn,group?.column)} disabled={disabled} onSave={onCorrect}/>}
+  {onAttachments&&issues.some(i=>i.code==='missing_extra_attachment')&&<button type="button" className="btn" disabled={disabled} onClick={onAttachments}><Paperclip size={15}/> Bổ sung tệp</button>}
   <div className="profile-block"><h3><FileText size={17}/> Mẫu và đầu ra</h3>
    {group&&<div className="profile-meta"><span>{group.column||'Cột phân nhóm'}</span><b>{group.value||'(trống)'}{group.fallback?' · Mẫu mặc định':''}</b></div>}
    {templateName&&kind?<><div className="profile-meta"><span>Mẫu {kind.toUpperCase()}</span><b>{templateName}</b></div>
@@ -35,6 +40,6 @@ export function ProfileReview({row,sourceName,sheetName,templateName,kind,fields
    {output.mail.bodyError?<div className="callout error">{output.mail.bodyError}</div>:<p className="mail-body-preview">{output.mail.body||'Nội dung trống'}</p>}
    <h3><Paperclip size={16}/> Đính kèm ({output.files.length})</h3><ul className="profile-attachments">{output.files.map((f,index)=><li key={index}><span>{f.filename}</span><small>{f.scope}</small></li>)}</ul>
   </div>}
-  <details className="profile-source" open={sourceOpen} onToggle={e=>setSourceOpen(e.currentTarget.open)}><summary>Dữ liệu gốc của hồ sơ ({Object.keys(row.values).length} cột)</summary>{sourceOpen&&<><p className="muted">Chỉ xem. Nếu cần sửa, chỉnh tệp nguồn rồi nhập lại.</p><dl>{Object.entries(row.values).map(([col,val])=><div className="profile-meta" key={col}><dt>{col}</dt><dd>{val||'(trống)'}</dd></div>)}</dl></>}</details>
+  <details className="profile-source" open={sourceOpen} onToggle={e=>setSourceOpen(e.currentTarget.open)}><summary>Dữ liệu hồ sơ ({Object.keys(row.values).length} cột)</summary>{sourceOpen&&<><p className="muted">Giá trị hiện tại của đợt này; tệp nguồn không bị thay đổi.</p><dl>{Object.entries(row.values).map(([col,val])=><div className="profile-meta" key={col}><dt>{col}</dt><dd>{val||'(trống)'}</dd></div>)}</dl></>}</details>
  </section>
 }

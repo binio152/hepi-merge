@@ -5,11 +5,12 @@ import { preflightDocxJob } from './docx/job';
 import { generatePdf, getPdfFields, validatePdfInputs, type PdfTemplate } from './pdf/engine';
 import { jobOutputName, preflightPdfJob, type PdfEmailOptions } from './job';
 import { buildEml, normalizeEmailAddress } from './mail';
+import {missingExtraAttachments} from './preflight-fixes';
 import { prepareAttachmentRules, type AttachmentRule } from './mail/attachment-rules';
 export type TemplateRoute = {id:string;name:string;match:string;fallback:boolean;bindings:FieldBinding[];mail?:{subject:string;body:string};files:Attachment[]} & (
  {kind:'pdf';template:PdfTemplate} | {kind:'docx';sourceBytes:Uint8Array;template:DocxTemplate;fields:DocxField[]}
 );
-export type MultiConfig={routeColumn:string;templates:TemplateRoute[];filenameColumn?:string;email?:Omit<PdfEmailOptions,'attachmentRules'>;commonFiles:Attachment[]};
+export type MultiConfig={routeColumn:string;templates:TemplateRoute[];filenameColumn?:string;email?:Omit<PdfEmailOptions,'attachmentRules'>;commonFiles:Attachment[];requireExtraAttachment?:boolean};
 export type MultiOptions={data:DataSet;config:MultiConfig;stageRows?:readonly DataRow[];/** Immutable global folder plan for a saved stage. */ allocatedFolders?:Readonly<Record<string,string>>;fontBytes?:Uint8Array;maxOutputBytes?:number;signal?:AbortSignal;onProgress?:(p:BatchProgress)=>void};
 export const MAX_MULTI_TEMPLATES=8;
 const key=(s:string)=>s.normalize('NFC').trim(); // case sensitive; no fuzzy or prefix guessing
@@ -93,6 +94,7 @@ async function prepare(o:MultiOptions){
     for(const r of rows){const t=routing.routes.get(r.id)!;try{plan.estimateRow(r.id,[{filename:jobOutputName(folders.get(r.id)!,t.kind)}])}catch(e){error(msg(e),'attachment_conflict',r.id)}}
   }catch(e){error(msg(e),'attachments')}
  }
+ if(config.email&&config.requireExtraAttachment)issues.push(...missingExtraAttachments(rows,materializeRules(rows,routing.routes,config),true));
  return{audit:{valid:!issues.some(i=>i.severity==='error'),issues} as PreflightReport,routes:routing.routes,folders,plan,rows};
 }
 function snapshot(o:MultiOptions):MultiOptions{

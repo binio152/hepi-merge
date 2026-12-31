@@ -1,3 +1,8 @@
+## V4.1 — kiểm tra và sửa tại chỗ
+- Sửa dữ liệu từng hồ sơ ở bước đối chiếu, chỉ trong đợt đang mở; giữ nguyên file gốc và bắt buộc kiểm tra lại.
+- Tùy chọn bắt buộc mỗi EML có một tệp bổ sung, ngoài tài liệu tạo mới; báo thiếu theo hồ sơ ở cả hai chế độ.
+- Giữ nguyên xuất, lưu cấu hình nhẹ, và cứu hộ.
+
 ## V4.0 — cấu hình nhẹ
 - Mẫu mới ở chế độ một tài liệu chỉ lưu quy tắc, liên kết cột, cấu hình email/đầu ra và vùng điền đã đánh dấu; không lưu tài liệu gốc, danh sách hoặc tệp đính kèm. Vùng chỉ phục hồi khi dấu vân tay tài liệu trùng. Mẫu V3 và bộ quy tắc nhiều mẫu vẫn tương thích.
 
