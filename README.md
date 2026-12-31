@@ -38,3 +38,6 @@ No network services or credentials in our application. The frontend and static a
 ## Libraries
 
 pdfme (MIT), PDFme pdf-lib (MIT), SheetJS Community Edition (Apache-2.0), MIMEText (MIT), PostalMime (MIT-0), fflate (MIT), React (MIT), lucide-react (ISC), @xmldom/xmldom (MIT) for the local DOCX adapter. Noto Sans is SIL OFL, see src/pdf/assets/NotoSans-LICENSE.txt. See package-lock.json and the respective package license files. Other dependencies retain their original licenses. THIRD_PARTY_NOTICES.txt includes production license texts and font notice. No paid library service or cloud SDK is needed.
+
+### V4 — cấu hình nhẹ (một mẫu)
+Lưu tại thư viện IndexedDB khi bấm lưu, tối đa 256 KB cho cấu hình mới. Không đưa PDF/DOCX, Excel, nội dung từng hồ sơ, file đính kèm hay kết quả vào mẫu mới. Khi mở, chọn lại dữ liệu và tài liệu; khôi phục vùng chỉ với dấu vân tay chính xác; phải kiểm tra và xem trước trước khi xuất. Mẫu V3 có tài liệu và bộ quy tắc nhiều mẫu cũ được giữ nguyên.

@@ -1,3 +1,6 @@
+## V4.0 — cấu hình nhẹ
+- Mẫu mới ở chế độ một tài liệu chỉ lưu quy tắc, liên kết cột, cấu hình email/đầu ra và vùng điền đã đánh dấu; không lưu tài liệu gốc, danh sách hoặc tệp đính kèm. Vùng chỉ phục hồi khi dấu vân tay tài liệu trùng. Mẫu V3 và bộ quy tắc nhiều mẫu vẫn tương thích.
+
 # Hepi Batch 2.0.0
 
 - Added separate mixed-template workspace without changing the single-template workflow.
