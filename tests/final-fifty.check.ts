@@ -1,6 +1,6 @@
 /**
  * Single final acceptance run (NOT part of npm test): 25 PDF + 25 DOCX records.
- * Synthetic data only, 2 tiny static attachments, no sends/network/real accounts.
+ * Synthetic data only, 2 modest synthetic office-style attachments, no sends/network/real accounts.
  * Run exactly once when the release owner authorizes:
  *   node --import tsx tests/final-fifty.check.ts
  */
@@ -27,8 +27,8 @@ const rowName = (index: number) => `${names[index % names.length]} ${String(inde
 const code = (index: number, offset = 0) => String(index + 1 + offset).padStart(5, '0');
 const subjectTemplate = 'Hồ sơ {Tên} · {Mã}';
 const bodyTemplate = 'Kính gửi {Tên},\nMã hồ sơ của bạn: {Mã}.\nTệp được chuẩn bị thủ công; chưa gửi.';
-const common: Attachment = { filename: 'Hướng dẫn.txt', mimeType: 'text/plain', bytes: strToU8('Hướng dẫn chung – dữ liệu kiểm thử.') };
-const grouped: Attachment = { filename: 'Lịch hẹn.csv', mimeType: 'text/csv', bytes: strToU8('Ngày,Nội dung\n01/01/2027,Lịch hẹn mẫu') };
+const common: Attachment = { filename: 'Hướng dẫn.txt', mimeType: 'text/plain', bytes: strToU8(['HƯỚNG DẪN NỘP HỒ SƠ (DỮ LIỆU MẪU)',...Array.from({length:60},(_,i)=>'Mục '+(i+1)+': Kiểm tra tên, mã hồ sơ, tài liệu đính kèm và ngày hẹn trước khi gửi. Không dùng thông tin cá nhân thật.')].join('\n')) };
+const grouped: Attachment = { filename: 'Lịch hẹn.csv', mimeType: 'text/csv', bytes: strToU8(['Ngày,Nội dung',...Array.from({length:15},(_,i)=>String(i+1).padStart(2,'0')+'/01/2027,Lịch hẹn mẫu - nhóm A')].join('\n')) };
 const expectedCommonHash = sha(common.bytes);
 const expectedGroupedHash = sha(grouped.bytes);
 const messageIds = new Set<string>();
@@ -191,6 +191,7 @@ async function verifyEmailAndGenerated(
   }
 }
 async function run() {
+  const started=performance.now();
   let fetches = 0;
   const originalFetch = globalThis.fetch;
   // Tests provide font bytes and local source data; unexpected network access is a failure.
@@ -266,9 +267,9 @@ async function run() {
     assert.equal(fetches, 0);
     assert.deepEqual(resultCounts, { pdf: 25, docx: 25, eml: 50, staticOccurrences: 60, zipEntries: 79 });
     console.log(JSON.stringify({
-      status: 'pass', totalRows: N * 2, ...resultCounts, uniqueMessageIds: messageIds.size,
+      status: 'pass', elapsedMs: Math.round(performance.now()-started), processPeakRssKiB:process.resourceUsage().maxRSS, totalRows: N * 2, ...resultCounts, uniqueMessageIds: messageIds.size,
       uniqueGeneratedArtifacts: documentHashes.size, sourceImmutability: true, networkFetches: fetches,
-      modes: { pdf: 'eml-only', docx: 'with-eml' }, actualEmailSends: 0,
+      modes: { pdf: 'eml-only', docx: 'with-eml' }, attachmentSourceBytes: { common: common.bytes.length, group: grouped.bytes.length }, actualEmailSends: 0,
     }, null, 2));
   } finally { globalThis.fetch = originalFetch; }
 }

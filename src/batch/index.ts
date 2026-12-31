@@ -401,7 +401,7 @@ function csvSafe(value: string): string {
   // Prefix formula-triggering or leading control characters with apostrophe for spreadsheets.
   return /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(value) ? `'${value}` : value;
 }
-function csvCell(value: string): string { return `"${csvSafe(value).replaceAll('"', '""')}"`; }
+export function csvCell(value: string): string { return `"${csvSafe(value).replaceAll('"', '""')}"`; }
 
 export function createManifest(report: BatchReport) {
   return {

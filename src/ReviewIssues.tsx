@@ -1,6 +1,8 @@
 import {useMemo,useState} from 'react';
-import {Eye,ChevronLeft,ChevronRight,AlertCircle} from 'lucide-react';
+import {Eye,ChevronLeft,ChevronRight,AlertCircle,Download} from 'lucide-react';
 import type {DataRow} from './contracts';
+import {downloadLocalCsv} from './ExportFailures';
+import {reviewIssuesCsv} from './result-recovery';
 import {filterReviewIssues,type ReviewIssue,type ReviewScope} from './review-model';
 
 const PAGE=25;
@@ -12,7 +14,7 @@ export function ReviewIssues({issues,rows,onSelect,selectedId,disabled=false,che
  const pages=Math.max(1,Math.ceil(filtered.length/PAGE)),safePage=Math.min(page,pages-1);
  if(!issues.length)return checked?<div className="callout good">Không phát hiện lỗi hoặc cảnh báo trong lần kiểm tra.</div>:null;
  return <section className="review-issues" aria-label="Danh sách lỗi và cảnh báo">
-  <div className="row between"><strong>Điểm cần xem lại</strong><span className="muted">{issues.length} mục</span></div>
+  <div className="row between"><strong>Điểm cần xem lại</strong><span className="muted">{issues.length} mục</span></div><div className="row"><button type="button" className="btn" disabled={disabled} onClick={()=>downloadLocalCsv(reviewIssuesCsv(issues),'Bao-cao-kiem-tra.csv')}><Download size={15}/> CSV kiểm tra ({issues.length})</button></div>
   <div className="review-filters" aria-label="Lọc điểm cần xem lại">
    {([{id:'all',name:'Tất cả',count:issues.length},{id:'error',name:'Lỗi',count:errors},{id:'warning',name:'Cảnh báo',count:issues.length-errors}] as const).map(s=><button className={'btn'+(scope===s.id?' active':'')} type="button" key={s.id} aria-pressed={scope===s.id} onClick={()=>{setScope(s.id);setPage(0)}}>{s.name} <b>{s.count}</b></button>)}
   </div>
