@@ -1,0 +1,36 @@
+{
+  "name": "hepi-merge",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build && node scripts/prepare-pwa.mjs",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@pdfme/common": "6.2.8",
+    "@pdfme/generator": "6.2.8",
+    "@pdfme/pdf-lib": "6.2.8",
+    "@pdfme/schemas": "6.2.8",
+    "@pdfme/ui": "6.2.8",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "^0.8.2",
+    "lucide-react": "^0.468.0",
+    "mimetext": "3.0.28",
+    "postal-mime": "^2.4.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "fake-indexeddb": "^6.2.9",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0"
+  }
+}
