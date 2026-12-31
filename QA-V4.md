@@ -1,0 +1,1 @@
+V4: 5 kiểm tra nhẹ (3 kiểm tra cấu hình, 2 kiểm tra thư viện cũ) đạt; TypeScript/build/PWA đạt. Chromium: demo 3 hàng → Liên kết → lưu cấu hình nhẹ → thư viện → reload → mở cấu hình, dữ liệu trống và yêu cầu chọn lại nguồn. Không lặp stress test 50 hồ sơ; không kiểm Word/Outlook/máy Android thật. Chưa đổi chế độ nhiều mẫu hay cơ chế lưu tạm cứu hộ.

@@ -1,0 +1,34 @@
+.hepi-pdf-editor{min-width:0;display:flex;flex-direction:column;gap:10px;width:100%}
+.hepi-pdf-editor-tools{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hepi-pdf-hint{font-size:12px;line-height:1.5;opacity:.8}
+.hepi-pdf-field-strip{display:flex;gap:6px;overflow:auto;max-width:100%;padding:1px 0 6px;flex-wrap:wrap}
+.hepi-pdf-field-btn{display:inline-flex;align-items:center;gap:7px;max-width:180px;min-height:34px;padding:5px 8px;color:inherit;background:transparent;border:1px solid #1976ed55;border-radius:6px;cursor:pointer;white-space:nowrap;outline-offset:2px;font-size:12px}
+.hepi-pdf-field-btn span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.hepi-pdf-field-btn span:first-child{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:4px;background:#1976ed;color:white;font-size:11px;font-weight:650}
+.hepi-pdf-field-btn small{opacity:.7;font-size:10px}
+.hepi-pdf-field-btn.selected{outline:2px solid #1976ed;outline-offset:-2px}
+.hepi-pdf-empty{font-size:12px;opacity:.7}
+.hepi-pdf-viewport{position:relative;min-width:0;max-width:100%;border-radius:8px;border:1px solid #9dbbd780;overflow:hidden;background:#edf3fa}
+.hepi-pdf-host{width:100%;height:100%;position:relative;min-width:0}
+.hepi-pdf-overlay{position:absolute;inset:0;display:grid;place-items:center;color:#38536c;background:#eff5fa;pointer-events:none;font-size:14px}
+.hepi-pdf-host.is-edit .selectable[data-hepi-number]::before{content:attr(data-hepi-number);display:grid;place-items:center;position:absolute;left:-3px;top:-19px;min-width:19px;height:18px;padding:0 3px;border-radius:4px;color:#fff;background:#1976ed;font-size:10px;font-weight:700;z-index:2;pointer-events:none;line-height:1;box-shadow:0 0 0 1px white}
+.hepi-pdf-error,.hepi-pdf-issues{background:#fce8e8;color:#8a2f38;border:1px solid #ecb0b7;border-radius:6px;padding:10px;font-size:12px;line-height:1.5}
+.hepi-pdf-issues ul{margin:6px 0;padding-left:18px}
+@media(max-width:640px){.hepi-pdf-field-strip{flex-wrap:nowrap}.hepi-pdf-field-btn{flex-shrink:0}.hepi-pdf-viewport{height:min(570px,72vh)!important}}
+.hepi-pdf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hepi-pdf-hint{flex:1}
+.hepi-pdf-adds{display:flex;gap:4px}
+.hepi-pdf-adds button{border:1px solid #1976ed55;border-radius:6px;background:transparent;color:inherit;min-height:34px;padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+.hepi-pdf-adds button:hover:not(:disabled){border-color:#1976ed}
+.hepi-pdf-adds button:disabled{opacity:.4;cursor:default}
+
+.hepi-pdf-editor .help>div{left:0;right:auto;z-index:10}.hepi-pdf-adds button{font-size:13px}@media(max-width:560px){.hepi-pdf-adds button,.hepi-pdf-field-btn{min-height:40px}}
+.hepi-pdf-nudge{display:none}
+@media (max-width:640px){
+ .hepi-pdf-nudge{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+ .hepi-pdf-nudge span{margin-right:auto;font-size:12px;line-height:1.2;opacity:.75;max-width:110px}
+ .hepi-pdf-nudge button{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:6px;border:1px solid #1976ed55;background:transparent;color:inherit;font-size:20px;cursor:pointer}
+ .hepi-pdf-nudge button:disabled{opacity:.4;cursor:default}
+}
+@media(max-width:640px){.hepi-pdf-field-btn.nudge-target{outline:2px solid #1976ed;outline-offset:-2px}}
+.hepi-smart-guides{position:fixed;pointer-events:none;z-index:100;overflow:hidden}.hepi-smart-guides i{position:absolute;display:block;pointer-events:none;background:#1976ed;box-shadow:0 0 0 1px rgba(255,255,255,.6)}.hepi-smart-guides .vertical{top:0;bottom:0;width:1px}.hepi-smart-guides .horizontal{left:0;right:0;height:1px}
