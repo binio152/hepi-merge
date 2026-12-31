@@ -45,7 +45,8 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
   const [adding,setAdding]=useState(false);
   const [nudging,setNudging]=useState(false);
   const nudgeLock=useRef(false);
-  const selectedRef=useRef<string|null>(null);
+  const [nudgeTarget,setNudgeTarget]=useState<string|null>(null);
+  const nudgeTargetRef=useRef<string|null>(null);
   const [previewIssues,setPreviewIssues]=useState<PdfIssue[]>([]);
   const fields = getPdfFields(template);
   latestTemplate.current=template;
@@ -72,7 +73,7 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
     let cancelled=false, created:Instance|null=null, observer:MutationObserver|null=null;
     let selectionCallbackTimer: ReturnType<typeof setTimeout>|null=null;
     const mountPoint=host.current;
-    setStatus('loading'); setMessage(''); setSelected(null); selectedRef.current=null;
+    setStatus('loading'); setMessage(''); setSelected(null); setNudgeTarget(null);nudgeTargetRef.current=null;
     if (!mountPoint) return;
     const child=document.createElement('div');
     child.style.width='100%'; child.style.height='100%'; child.style.position='relative';
@@ -115,7 +116,7 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
           if(cancelled)return;
           const name=selection.schemas[0]?.name??null;
           setSelected(name);
-          selectedRef.current=name;
+          if(name){nudgeTargetRef.current=name;setNudgeTarget(name)}
           selectedCallback.current?.(name);
         });
         observer=new MutationObserver(()=>refreshBadgesRef.current());
@@ -196,7 +197,7 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
     try {
       current.selectSchemas({name:fieldId,pageIndex:page-1},{scroll:true});
       setSelected(fieldId);
-      selectedRef.current=fieldId;
+      nudgeTargetRef.current=fieldId;setNudgeTarget(fieldId);
       selectedCallback.current?.(fieldId);
     } catch(error) {
       setMessage(describeError(error));
@@ -204,21 +205,22 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
   }
 
   async function moveSelected(dx:number,dy:number){
-    const current=instance.current,fieldId=selectedRef.current,snapshot=latestTemplate.current;
+    const current=instance.current,fieldId=nudgeTargetRef.current,snapshot=latestTemplate.current;
     if(!current||!isDesigner(current)||!fieldId||adding||nudgeLock.current)return;
     nudgeLock.current=true;setNudging(true);setMessage('');
     try{
       const field=getPdfFields(snapshot).find(f=>f.id===fieldId);
       if(!field)return;
       const next=await nudgePdfField(snapshot,fieldId,dx,dy);
-      if(instance.current!==current||latestTemplate.current!==snapshot||selectedRef.current!==fieldId||next===snapshot)return;
+      if(instance.current!==current||latestTemplate.current!==snapshot||nudgeTargetRef.current!==fieldId||next===snapshot)return;
       current.updateTemplate(normalizePdfTemplate(next),{page:field.page-1});
-      // Keep the selected field available for consecutive nudges after the nested editor updates.
-      requestAnimationFrame(()=>{if(instance.current===current&&latestTemplate.current.schemas[field.page-1]?.some(f=>f.name===fieldId)){current.selectSchemas({name:fieldId,pageIndex:field.page-1},{scroll:false});selectedRef.current=fieldId;setSelected(fieldId)}});
+      // The chosen mobile target persists across PDFME clearing transient canvas selection.
+      // Do not auto-select or overwrite a more recent user field choice.
     }catch(error){setMessage(describeError(error))}
     finally{nudgeLock.current=false;setNudging(false)}
   }
 
+  const nudgeField=fields.find(f=>f.id===nudgeTarget);
   return <section className={['hepi-pdf-editor',className].filter(Boolean).join(' ')} aria-label={mode==='edit'?'Thiết kế mẫu PDF':'Xem trước PDF'}>
     {mode==='edit' && <div className="hepi-pdf-editor-tools">
       <div className="hepi-pdf-h"> 
@@ -231,14 +233,14 @@ export function PdfEditor({template, onChange, inputs, mode='edit', onFieldSelec
       </div>
       <div className="hepi-pdf-field-strip" aria-label="Các vị trí đã đánh dấu">
         {fields.length?fields.map(field=><button key={field.id+'-'+field.number} type="button"
-          className={'hepi-pdf-field-btn'+(selected===field.id?' selected':'')} aria-pressed={selected===field.id}
+          className={'hepi-pdf-field-btn'+(selected===field.id?' selected':'')+(nudgeTarget===field.id?' nudge-target':'')} aria-pressed={selected===field.id}
           title={field.label+' · Trang '+field.page} onClick={()=>focusField(field.id,field.page)}>
           <span>{String(field.number).padStart(2,'0')}</span><span>{field.label}</span><small>T{field.page}</small>
         </button>):<span className="hepi-pdf-empty">Chưa có vùng điền</span>}
       </div>
       <div className="hepi-pdf-nudge" aria-label="Dịch chuyển trường">
-        <span>{selected?'Dịch 2 mm':'Chọn trường để dịch'}</span>
-        {[[-2,0,'←','Dịch trái'],[0,-2,'↑','Dịch lên'],[0,2,'↓','Dịch xuống'],[2,0,'→','Dịch phải']].map(([dx,dy,arrow,label])=><button key={label} type="button" aria-label={String(label)} disabled={!selected||status!=='ready'||adding||nudging} onClick={()=>void moveSelected(Number(dx),Number(dy))}>{arrow}</button>)}
+        <span>{nudgeField?'Trường '+String(nudgeField.number).padStart(2,'0')+' · 2 mm':'Chọn trường để dịch'}</span>
+        {[[-2,0,'←','Dịch trái'],[0,-2,'↑','Dịch lên'],[0,2,'↓','Dịch xuống'],[2,0,'→','Dịch phải']].map(([dx,dy,arrow,label])=><button key={label} type="button" aria-label={String(label)} disabled={!nudgeField||status!=='ready'||adding||nudging} onClick={()=>void moveSelected(Number(dx),Number(dy))}>{arrow}</button>)}
       </div>
     </div>}
     {mode==='preview'&&previewIssues.length>0&&<div className="hepi-pdf-issues" role="status">

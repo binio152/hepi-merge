@@ -121,6 +121,8 @@ def run():
                 arrow.tap()
                 mobile_page.wait_for_function("old=>document.querySelector('.hepi-pdf-host.is-edit .selectable[data-hepi-number=\"04\"]').style.left!==old",arg=nudged_position[0])
                 nudged_position=mobile_field.evaluate("e=>[e.style.left,e.style.top]")
+                if os.environ.get("HEPI_NUDGE_SCREENSHOT"):
+                    mobile_page.screenshot(path=os.environ["HEPI_NUDGE_SCREENSHOT"],full_page=True)
                 mobile_page.get_by_role("button",name="Quay lại").tap()
                 mobile_page.get_by_role("button",name="Tiếp theo").tap()
                 expect(mobile_field).to_have_count(1,timeout=30000)
